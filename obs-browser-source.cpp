@@ -17,6 +17,7 @@
  ******************************************************************************/
 
 #include "obs-browser-source.hpp"
+#include "browser-frame-rate.hpp"
 #include "browser-client.hpp"
 #include "browser-scheme.hpp"
 #include "wide-string.hpp"
@@ -248,7 +249,8 @@ bool BrowserSource::CreateBrowser()
 #else
 		struct obs_video_info ovi;
 		obs_get_video_info(&ovi);
-		canvas_fps = (double)ovi.fps_num / (double)ovi.fps_den;
+		canvas_fps = browser_canvas_frame_rate((double)ovi.fps_num / (double)ovi.fps_den,
+						       browser_frame_rate_cap().load());
 		cefBrowserSettings.windowless_frame_rate = (fps_custom) ? fps : canvas_fps;
 #endif
 #else
@@ -602,7 +604,9 @@ void BrowserSource::Tick()
 #else
 	struct obs_video_info ovi;
 	obs_get_video_info(&ovi);
-	double video_fps = (double)ovi.fps_num / (double)ovi.fps_den;
+	/* The canvas frame rate, or a frontend's cap (browser-frame-rate.hpp). */
+	double video_fps =
+		browser_canvas_frame_rate((double)ovi.fps_num / (double)ovi.fps_den, browser_frame_rate_cap().load());
 
 	if (!fps_custom) {
 		if (!!cefBrowser && canvas_fps != video_fps) {

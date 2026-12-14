@@ -225,3 +225,13 @@ uv run --no-project python tests/qt_main_thread.py --output-dir /path/to/new-out
 ```
 
 On Linux it finds Qt Core through `pkg-config Qt6Core`.
+
+## Frame-rate cap
+
+`frame_rate_cap.py --output-dir <fresh-dir>` compiles `browser-frame-rate.hpp`
+without CEF or OBS. It checks that a cap lowers only canvas frame rates above
+it, and that NaN, infinite, negative and sub-1 fps requests clear the cap:
+
+```sh
+uv run tests/frame_rate_cap.py --output-dir /path/to/new-output
+```

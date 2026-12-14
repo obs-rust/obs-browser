@@ -36,6 +36,7 @@
 #include <obs-websocket-api.h>
 
 #include "obs-browser-source.hpp"
+#include "browser-frame-rate.hpp"
 #include "browser-scheme.hpp"
 #include "browser-app.hpp"
 #include "browser-sandbox.hpp"
@@ -580,6 +581,17 @@ extern "C" EXPORT void obs_browser_initialize(void)
 	}
 }
 
+/* A frontend caps the frame rate of browser sources that follow the canvas
+ * (browser-frame-rate.hpp); 0 removes the cap. Sources pick it up on their
+ * next tick. */
+static void set_frame_rate_cap(void *, calldata_t *cd)
+{
+	const double fps = browser_sanitize_frame_rate_cap(calldata_float(cd, "fps"));
+	if (browser_frame_rate_cap().exchange(fps) != fps) {
+		blog(LOG_INFO, "[obs-browser]: Frame rate cap: %g fps (0: none)", fps);
+	}
+}
+
 void RegisterBrowserSource()
 {
 	struct obs_source_info info = {};
@@ -1034,6 +1046,8 @@ bool obs_module_load(void)
 
 	RegisterBrowserSource();
 	obs_frontend_add_event_callback(handle_obs_frontend_event, nullptr);
+	proc_handler_add(obs_get_proc_handler(), "void obs_browser_set_frame_rate_cap(in float fps)",
+			 set_frame_rate_cap, nullptr);
 
 #ifdef ENABLE_BROWSER_SHARED_TEXTURE
 	OBSDataAutoRelease private_data = obs_get_private_data();
