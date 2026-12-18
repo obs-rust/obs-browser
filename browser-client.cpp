@@ -436,7 +436,7 @@ void BrowserClient::OnAcceleratedPaint(CefRefPtr<CefBrowser>, PaintElementType t
 		modifier = DRM_FORMAT_MOD_LINEAR;
 	}
 
-	for (size_t i = 0; i < kAcceleratedPaintMaxPlanes; i++) {
+	for (int i = 0; i < info.plane_count; i++) {
 		auto *plane = &info.planes[i];
 
 		strides[i] = plane->stride;
