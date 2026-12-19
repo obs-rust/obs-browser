@@ -1,0 +1,51 @@
+#include "../browser-hwaccel.hpp"
+
+#include <cstdio>
+
+namespace {
+
+int failures = 0;
+
+void Expect(const char *name, const char *gl_version, const char *renderer, bool blocked)
+{
+	const char *reason = browser_hwaccel_blocked(gl_version, renderer);
+	if ((reason != nullptr) != blocked) {
+		std::fprintf(stderr, "FAIL %s: %s (expected %s)\n", name, reason ? reason : "allowed",
+			     blocked ? "blocked" : "allowed");
+		failures++;
+	} else {
+		std::printf("ok   %s\n", name);
+	}
+}
+
+} // namespace
+
+int main()
+{
+	const char *mesa = "4.6 (Core Profile) Mesa 25.2.3";
+
+	/* With a GPU, nothing changes. */
+	Expect("Intel", mesa, "Mesa Intel(R) HD Graphics 630 (KBL GT2)", false);
+	Expect("AMD", mesa, "AMD Radeon RX 6800 (radeonsi, navi21, LLVM 20.1.8, DRM 3.64, 6.17.0)", false);
+	Expect("NVIDIA", "4.6.0 NVIDIA 580.95.05", "NVIDIA GeForce RTX 4050 Laptop GPU/PCIe/SSE2", true);
+	Expect("NVIDIA on nouveau", mesa, "NV137", false);
+
+	/* Without a GPU, Chromium paints on the CPU and shares no texture
+	 * (obs-rust/obs-studio#7268). */
+	Expect("llvmpipe", mesa, "llvmpipe (LLVM 20.1.8, 256 bits)", true);
+	Expect("softpipe", mesa, "softpipe", true);
+	Expect("zink on lavapipe", mesa, "zink Vulkan 1.4(llvmpipe (LLVM 20.1.8, 256 bits) (MESA_LLVMPIPE))", true);
+	Expect("classic swrast", "3.3 Mesa 20.3.5", "Software Rasterizer", true);
+	Expect("SwiftShader", "4.6", "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))", true);
+
+	/* A driver without one of the strings decides on the other. */
+	Expect("no strings", nullptr, nullptr, false);
+	Expect("no version, llvmpipe", nullptr, "llvmpipe (LLVM 20.1.8, 256 bits)", true);
+	Expect("no renderer, NVIDIA", "4.6.0 NVIDIA 580.95.05", nullptr, true);
+
+	if (failures) {
+		std::fprintf(stderr, "%d case(s) failed\n", failures);
+		return 1;
+	}
+	return 0;
+}
