@@ -1,5 +1,8 @@
 #pragma once
 
+#include <algorithm>
+#include <cctype>
+#include <string>
 #include <string_view>
 
 /* Why browser sources cannot share textures with CEF on this Linux OpenGL
@@ -13,6 +16,19 @@ inline const char *browser_hwaccel_blocked(const char *gl_version, const char *r
 		return "Blacklisted driver detected";
 	}
 
-	(void)renderer;
+	/* Without a GPU, Chromium turns GPU compositing off and paints on the CPU.
+	 * No texture arrives then, and the source would stay black
+	 * (obs-rust/obs-studio#7268). */
+	if (renderer) {
+		std::string name(renderer);
+		std::transform(name.begin(), name.end(), name.begin(),
+			       [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+		for (const char *software : {"llvmpipe", "softpipe", "software rasterizer", "swiftshader"}) {
+			if (name.find(software) != std::string::npos) {
+				return "Software renderer detected";
+			}
+		}
+	}
+
 	return nullptr;
 }
