@@ -37,6 +37,7 @@
 
 #include "obs-browser-source.hpp"
 #include "browser-frame-rate.hpp"
+#include "browser-hwaccel.hpp"
 #include "browser-scheme.hpp"
 #include "browser-app.hpp"
 #include "browser-sandbox.hpp"
@@ -863,23 +864,14 @@ static void check_hwaccel_support(void)
 #elif __linux__
 static void check_hwaccel_support(void)
 {
-	/* NOTE: GL_VERSION returns a string that contains the driver vendor */
-	const char *glVersion = NULL;
-
 	obs_enter_graphics();
-	glVersion = gs_get_driver_version();
+	const char *reason = browser_hwaccel_blocked(gs_get_driver_version(), gs_get_renderer());
 	obs_leave_graphics();
 
-	if (!glVersion) {
-		return;
-	}
-
-	if (strstr(glVersion, "NVIDIA") != NULL) {
+	if (reason) {
 		hwaccel = false;
-		blog(LOG_INFO,
-		     "[obs-browser]: Blacklisted driver detected, disabling browser source hardware acceleration.");
+		blog(LOG_INFO, "[obs-browser]: %s, disabling browser source hardware acceleration.", reason);
 	}
-	return;
 }
 #else
 static void check_hwaccel_support(void)

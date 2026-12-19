@@ -27,6 +27,7 @@ target_sources(
     browser-client.hpp
     browser-dummy-client.cpp
     browser-dummy-client.hpp
+    browser-hwaccel.hpp
     browser-sandbox.cpp
     browser-sandbox.hpp
     browser-qt-main-thread.hpp

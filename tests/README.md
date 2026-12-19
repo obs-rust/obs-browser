@@ -235,3 +235,14 @@ it, and that NaN, infinite, negative and sub-1 fps requests clear the cap:
 ```sh
 uv run tests/frame_rate_cap.py --output-dir /path/to/new-output
 ```
+
+## Hardware acceleration decision
+
+`hwaccel_decision.py --output-dir <fresh-dir>` compiles `browser-hwaccel.hpp`
+without CEF or OBS. It checks which Linux OpenGL drivers turn browser hardware
+acceleration off: NVIDIA, and a software renderer, where Chromium paints on the
+CPU and a shared texture never arrives (obs-rust/obs-studio#7268):
+
+```sh
+uv run tests/hwaccel_decision.py --output-dir /path/to/new-output
+```
