@@ -1,6 +1,7 @@
 #include "../browser-hwaccel.hpp"
 
 #include <cstdio>
+#include <initializer_list>
 #include <string_view>
 
 namespace {
@@ -25,6 +26,28 @@ void ExpectAngle(const char *name, bool shared_textures, bool wayland, bool user
 	const std::string_view actual = backend ? backend : "default";
 	if (actual != expected) {
 		std::fprintf(stderr, "FAIL %s: %s (expected %s)\n", name, actual.data(), expected);
+		failures++;
+	} else {
+		std::printf("ok   %s\n", name);
+	}
+}
+
+void ExpectFallBack(const char *name, std::initializer_list<bool> imports, int expected_at)
+{
+	BrowserTextureImports state;
+	int at = -1;
+	int count = 0;
+	int index = 0;
+	for (const bool imported : imports) {
+		if (state.MustFallBack(imported)) {
+			at = index;
+			count++;
+		}
+		index++;
+	}
+	if (at != expected_at || count != (expected_at < 0 ? 0 : 1)) {
+		std::fprintf(stderr, "FAIL %s: %d time(s), last at import %d (expected import %d)\n", name, count, at,
+			     expected_at);
 		failures++;
 	} else {
 		std::printf("ok   %s\n", name);
@@ -63,6 +86,13 @@ int main()
 	ExpectAngle("X11, no shared textures", false, false, false, "default");
 	ExpectAngle("Wayland, shared textures", true, true, false, "default");
 	ExpectAngle("Wayland, no shared textures", false, true, false, "default");
+
+	/* A source that never imported a texture changes to CPU painting, one time.
+	 * A later failure keeps shared textures: the change reloads the page. */
+	ExpectFallBack("imports work", {true, true, true}, -1);
+	ExpectFallBack("the first import fails", {false}, 0);
+	ExpectFallBack("all imports fail", {false, false, false}, 0);
+	ExpectFallBack("an import fails after a good one", {true, false, false}, -1);
 
 	if (failures) {
 		std::fprintf(stderr, "%d case(s) failed\n", failures);

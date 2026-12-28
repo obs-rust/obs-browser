@@ -224,8 +224,8 @@ bool BrowserSource::CreateBrowser()
 		bool hwaccel = false;
 #endif
 
-		CefRefPtr<BrowserClient> browserClient =
-			new BrowserClient(this, hwaccel && tex_sharing_avail, reroute_audio, webpage_control_level);
+		CefRefPtr<BrowserClient> browserClient = new BrowserClient(
+			this, hwaccel && tex_sharing_avail && !cpu_painting, reroute_audio, webpage_control_level);
 
 		CefWindowInfo windowInfo;
 		windowInfo.bounds.width = width;
@@ -233,7 +233,7 @@ bool BrowserSource::CreateBrowser()
 		windowInfo.windowless_rendering_enabled = true;
 
 #ifdef ENABLE_BROWSER_SHARED_TEXTURE
-		windowInfo.shared_texture_enabled = hwaccel;
+		windowInfo.shared_texture_enabled = hwaccel && !cpu_painting;
 #endif
 
 		CefBrowserSettings cefBrowserSettings;
@@ -433,7 +433,7 @@ void BrowserSource::SetShowing(bool showing)
 
 		obs_enter_graphics();
 
-		if (!hwaccel && texture) {
+		if ((!hwaccel || cpu_painting) && texture) {
 			DestroyTextures();
 		}
 
@@ -591,6 +591,15 @@ void BrowserSource::Tick()
 {
 	if (os_event_try(cef_started_event) != 0) {
 		return;
+	}
+
+	if (import_failed.exchange(false)) {
+		blog(LOG_WARNING,
+		     "[obs-browser]: '%s': OBS cannot read the browser's shared textures on this GPU, "
+		     "painting this source on the CPU",
+		     obs_source_get_name(source));
+		cpu_painting = true;
+		Update();
 	}
 
 	if (create_browser && CreateBrowser()) {
