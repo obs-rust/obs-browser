@@ -38,8 +38,8 @@ inline const char *browser_hwaccel_blocked(const char *gl_version, const char *r
  * selects a GL implementation. */
 inline const char *browser_angle_backend(bool shared_textures, bool wayland, bool user_choice)
 {
-	(void)shared_textures;
-	(void)wayland;
-	(void)user_choice;
-	return nullptr;
+	/* On X11, Chromium's default backend reports a frame before it submits the
+	 * drawing to the GPU, so OBS reads old or empty buffers
+	 * (obs-rust/obs-studio#7208). The EGL backend submits each frame. */
+	return shared_textures && !wayland && !user_choice ? "gl-egl" : nullptr;
 }
