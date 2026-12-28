@@ -1,6 +1,7 @@
 #include "../browser-hwaccel.hpp"
 
 #include <cstdio>
+#include <string_view>
 
 namespace {
 
@@ -12,6 +13,18 @@ void Expect(const char *name, const char *gl_version, const char *renderer, bool
 	if ((reason != nullptr) != blocked) {
 		std::fprintf(stderr, "FAIL %s: %s (expected %s)\n", name, reason ? reason : "allowed",
 			     blocked ? "blocked" : "allowed");
+		failures++;
+	} else {
+		std::printf("ok   %s\n", name);
+	}
+}
+
+void ExpectAngle(const char *name, bool shared_textures, bool wayland, bool user_choice, const char *expected)
+{
+	const char *backend = browser_angle_backend(shared_textures, wayland, user_choice);
+	const std::string_view actual = backend ? backend : "default";
+	if (actual != expected) {
+		std::fprintf(stderr, "FAIL %s: %s (expected %s)\n", name, actual.data(), expected);
 		failures++;
 	} else {
 		std::printf("ok   %s\n", name);
@@ -42,6 +55,14 @@ int main()
 	Expect("no strings", nullptr, nullptr, false);
 	Expect("no version, llvmpipe", nullptr, "llvmpipe (LLVM 20.1.8, 256 bits)", true);
 	Expect("no renderer, NVIDIA", "4.6.0 NVIDIA 580.95.05", nullptr, true);
+
+	/* On X11, Chromium's default backend does not submit a finished frame, and
+	 * the source shows old or black frames (obs-rust/obs-studio#7208). */
+	ExpectAngle("X11, shared textures", true, false, false, "gl-egl");
+	ExpectAngle("X11, the user selects the backend", true, false, true, "default");
+	ExpectAngle("X11, no shared textures", false, false, false, "default");
+	ExpectAngle("Wayland, shared textures", true, true, false, "default");
+	ExpectAngle("Wayland, no shared textures", false, true, false, "default");
 
 	if (failures) {
 		std::fprintf(stderr, "%d case(s) failed\n", failures);
