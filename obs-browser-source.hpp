@@ -22,6 +22,7 @@
 
 #include "cef-headers.hpp"
 #include "browser-app.hpp"
+#include "browser-hwaccel.hpp"
 #include <atomic>
 #include <functional>
 #include <string>
@@ -46,6 +47,11 @@ struct BrowserSource {
 	obs_source_t *source = nullptr;
 
 	bool tex_sharing_avail = false;
+	/* Set on the CEF UI thread when OBS cannot import the browser's textures;
+	 * Tick() then creates the browser again without them. */
+	BrowserTextureImports texture_imports;
+	std::atomic<bool> import_failed = false;
+	std::atomic<bool> cpu_painting = false;
 	bool create_browser = false;
 	std::recursive_mutex lockBrowser;
 	CefRefPtr<CefBrowser> cefBrowser;

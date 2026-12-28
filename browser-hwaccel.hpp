@@ -53,7 +53,12 @@ public:
 	 * CPU painting. */
 	bool MustFallBack(bool imported)
 	{
-		(void)imported;
-		return false;
+		const bool first = !decided;
+		decided = true;
+		return first && !imported;
 	}
+
+private:
+	/* The first import decides. */
+	bool decided = false;
 };

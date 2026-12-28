@@ -483,6 +483,9 @@ void BrowserClient::OnAcceleratedPaint(CefRefPtr<CefBrowser>, PaintElementType t
 	bs->texture = gs_texture_create_from_dmabuf(info.extra.coded_size.width, info.extra.coded_size.height,
 						    format.drm_format, format.gs_format, info.plane_count, fds, strides,
 						    offsets, modifier != DRM_FORMAT_MOD_INVALID ? modifiers : NULL);
+	if (bs->texture_imports.MustFallBack(bs->texture != nullptr)) {
+		bs->import_failed = true;
+	}
 #endif
 	UpdateExtraTexture();
 	obs_leave_graphics();
