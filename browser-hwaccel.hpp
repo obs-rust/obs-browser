@@ -32,3 +32,14 @@ inline const char *browser_hwaccel_blocked(const char *gl_version, const char *r
 
 	return nullptr;
 }
+
+/* The ANGLE backend that CEF must use on Linux (the value of --use-angle), or
+ * nullptr to keep Chromium's own choice. user_choice: the command line already
+ * selects a GL implementation. */
+inline const char *browser_angle_backend(bool shared_textures, bool wayland, bool user_choice)
+{
+	/* On X11, Chromium's default backend reports a frame before it submits the
+	 * drawing to the GPU, so OBS reads old or empty buffers
+	 * (obs-rust/obs-studio#7208). The EGL backend submits each frame. */
+	return shared_textures && !wayland && !user_choice ? "gl-egl" : nullptr;
+}

@@ -17,6 +17,7 @@
  ******************************************************************************/
 
 #include "browser-app.hpp"
+#include "browser-hwaccel.hpp"
 #include "browser-version.h"
 #include <nlohmann/json.hpp>
 
@@ -292,6 +293,11 @@ void BrowserApp::OnBeforeCommandLineProcessing(const CefString &, CefRefPtr<CefC
 	command_line->AppendSwitch("use-mock-keychain");
 #elif !defined(_WIN32)
 	command_line->AppendSwitchWithValue("ozone-platform", wayland ? "wayland" : "x11");
+
+	const bool user_choice = command_line->HasSwitch("use-angle") || command_line->HasSwitch("use-gl");
+	if (const char *angle = browser_angle_backend(shared_texture_available, wayland, user_choice)) {
+		command_line->AppendSwitchWithValue("use-angle", angle);
+	}
 #endif
 }
 

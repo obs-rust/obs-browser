@@ -241,7 +241,9 @@ uv run tests/frame_rate_cap.py --output-dir /path/to/new-output
 `hwaccel_decision.py --output-dir <fresh-dir>` compiles `browser-hwaccel.hpp`
 without CEF or OBS. It checks which Linux OpenGL drivers turn browser hardware
 acceleration off: NVIDIA, and a software renderer, where Chromium paints on the
-CPU and a shared texture never arrives (obs-rust/obs-studio#7268):
+CPU and a shared texture never arrives (obs-rust/obs-studio#7268). It also
+checks when CEF gets `--use-angle=gl-egl`: on X11 with shared textures, unless
+the command line selects a backend (obs-rust/obs-studio#7208):
 
 ```sh
 uv run tests/hwaccel_decision.py --output-dir /path/to/new-output
