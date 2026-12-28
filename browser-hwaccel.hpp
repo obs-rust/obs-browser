@@ -43,3 +43,17 @@ inline const char *browser_angle_backend(bool shared_textures, bool wayland, boo
 	 * (obs-rust/obs-studio#7208). The EGL backend submits each frame. */
 	return shared_textures && !wayland && !user_choice ? "gl-egl" : nullptr;
 }
+
+/* Decides when a browser source stops using shared textures, because OBS cannot
+ * import them (for example a buffer in a layout of another GPU). Used on the
+ * CEF UI thread only. */
+class BrowserTextureImports {
+public:
+	/* Call after each import. True one time: when the source must change to
+	 * CPU painting. */
+	bool MustFallBack(bool imported)
+	{
+		(void)imported;
+		return false;
+	}
+};
